@@ -287,7 +287,7 @@ const App = {
             });
         });
         
-        document.querySelectorAll('.play-btn').forEach(btn => {
+        document.querySelectorAll('.play-btn:not(.play-btn-sidebar)').forEach(btn => {
             btn.addEventListener('click', () => {
                 const readerId = parseInt(btn.dataset.reader);
                 ReaderManager.toggleAutoPlay(readerId);
