@@ -213,6 +213,29 @@ const App = {
             });
         }
         
+        const btnConfirmRenameFolder = document.getElementById('btn-confirm-rename-folder');
+        if (btnConfirmRenameFolder) {
+            btnConfirmRenameFolder.addEventListener('click', () => {
+                this.confirmRenameFolder();
+            });
+        }
+        
+        const btnCancelRenameFolder = document.getElementById('btn-cancel-rename-folder');
+        if (btnCancelRenameFolder) {
+            btnCancelRenameFolder.addEventListener('click', () => {
+                this.hideAllModals();
+            });
+        }
+        
+        const renameFolderInput = document.getElementById('rename-folder-input');
+        if (renameFolderInput) {
+            renameFolderInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    this.confirmRenameFolder();
+                }
+            });
+        }
+        
         document.getElementById('file-input').addEventListener('change', (e) => {
             this.handleFileUpload(e);
         });
@@ -1134,6 +1157,7 @@ const App = {
                     <span class="folder-icon">📁</span>
                     <span class="folder-name">${this.escapeHtml(folder.name)}</span>
                     <span class="folder-count">(${bookCount})</span>
+                    <button class="folder-rename" onclick="App.renameFolder('${folder.id}')" title="重命名">✏️</button>
                     <button class="folder-delete" onclick="App.deleteFolder('${folder.id}')">×</button>
                 </div>
             `;
@@ -1144,6 +1168,7 @@ const App = {
         document.querySelectorAll('.folder-item').forEach(folder => {
             folder.addEventListener('click', (e) => {
                 if (e.target.classList.contains('folder-delete')) return;
+                if (e.target.classList.contains('folder-rename')) return;
                 this.selectFolder(folder.dataset.folder);
             });
             
@@ -1219,6 +1244,39 @@ const App = {
             this.loadFolders();
             this.loadBookshelf();
         }
+    },
+    
+    renameFolder(folderId) {
+        const folder = Storage.getFolders().find(f => f.id === folderId);
+        if (!folder) return;
+        
+        this.pendingFolderId = folderId;
+        const input = document.getElementById('rename-folder-input');
+        if (input) {
+            input.value = folder.name;
+            input.focus();
+        }
+        this.showModal('rename-folder-modal');
+    },
+    
+    confirmRenameFolder() {
+        const input = document.getElementById('rename-folder-input');
+        const newName = input ? input.value.trim() : '';
+        
+        if (!newName) {
+            alert('请输入新的文件夹名称');
+            return;
+        }
+        
+        if (!this.pendingFolderId) {
+            this.hideAllModals();
+            return;
+        }
+        
+        Storage.updateFolder(this.pendingFolderId, { name: newName });
+        this.pendingFolderId = null;
+        this.hideAllModals();
+        this.loadFolders();
     },
     
     loadBookshelf() {
@@ -1639,8 +1697,21 @@ const App = {
         return [parseInt(target)];
     },
     
+    getSidebarDisplayReaderId() {
+        const radios = document.querySelectorAll('input[name="sidebar-reader-target"]');
+        let target = '1';
+        radios.forEach(radio => {
+            if (radio.checked) target = radio.value;
+        });
+        
+        if (target === 'both') {
+            return ReaderManager.activeReaderId;
+        }
+        return parseInt(target);
+    },
+    
     updateSidebarUI() {
-        const readerId = ReaderManager.activeReaderId;
+        const readerId = this.getSidebarDisplayReaderId();
         const reader = ReaderManager.getReader(readerId);
         if (!reader) return;
         
