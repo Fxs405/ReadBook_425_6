@@ -278,6 +278,7 @@ const ReaderManager = {
         
         const book = reader.currentBook;
         const isSameChapterAsSaved = book.currentChapter === chapterIndex;
+        const wasNewBookLoad = reader.isNewBookLoad;
         
         if (!reader.isNewBookLoad || !isSameChapterAsSaved) {
             book.scrollTop = 0;
@@ -299,7 +300,10 @@ const ReaderManager = {
         }
         
         this.updateProgress(readerId);
-        this.saveProgress(readerId);
+        
+        if (!wasNewBookLoad || !isSameChapterAsSaved) {
+            this.saveProgress(readerId);
+        }
         
         return true;
     },
@@ -712,7 +716,7 @@ const ReaderManager = {
         if (!reader) return;
         
         reader.settings = { ...reader.settings, ...newSettings };
-        Storage.saveSettings(reader.settings);
+        Storage.saveSettings(newSettings);
         this.applySettings(readerId);
         
         if (reader.currentBook) {
